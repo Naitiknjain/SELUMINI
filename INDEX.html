@@ -1,0 +1,493 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SEluminii | Global Alumni Hub</title>
+
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="assets/css/style.css">
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+</head>
+<body>
+
+    <div class="bg-canvas"></div>
+    <div class="orb orb1"></div>
+    <div class="orb orb2"></div>
+    <div class="orb orb3"></div>
+    <div class="particles" id="particles"></div>
+
+    <div id="toast">
+        <i id="toast-icon" class="fas fa-check-circle"></i>
+        <span id="toast-msg"></span>
+    </div>
+
+    <div id="modal" onclick="closeModal()">
+        <div class="modal-inner" onclick="event.stopPropagation()">
+            <h2 id="m-title"></h2>
+            <p id="m-body"></p>
+            <br>
+            <button class="btn btn-p" style="width:100%; justify-content:center;" onclick="closeModal()">
+                <i class="fas fa-check"></i> Close
+            </button>
+        </div>
+    </div>
+
+    <!-- SIGNUP MODAL -->
+    <div id="signup-modal" onclick="closeSignupModal()">
+        <div class="glass-card signup-card" onclick="event.stopPropagation()">
+            <h2 class="card-title" style="font-size:1.7rem;">Create Account</h2>
+            <p class="card-subtitle">Register as admin or alumni</p>
+
+            <div class="input-group">
+                <label class="input-label">Full Name</label>
+                <i class="fas fa-user input-icon"></i>
+                <input class="input-field" type="text" id="signup-name" placeholder="Enter your full name">
+            </div>
+
+            <!-- College Email -->
+            <input class="form-input" id="signup-college-email" placeholder="College Email">
+
+            <!-- OTP Section -->
+            <div style="display:flex; gap:10px; margin-top:10px;">
+                <input class="form-input" id="signup-otp" placeholder="Enter OTP">
+                <button class="btn-secondary" onclick="sendOTP()">Send OTP</button>
+            </div>
+
+            <button class="btn-primary" style="margin-top:10px;" onclick="verifyOTP()">Verify OTP</button>
+
+            <div class="input-group">
+                <label class="input-label">Password</label>
+                <i class="fas fa-lock input-icon"></i>
+                <input class="input-field" type="password" id="signup-password" placeholder="Create a password">
+            </div>
+
+            <div class="input-group">
+                <label class="input-label">Role</label>
+                <i class="fas fa-user-shield input-icon"></i>
+                <select class="input-field" id="signup-role">
+                    <option value="alumni">Alumni</option>
+                    <option value="admin">Admin</option>
+                </select>
+            </div>
+
+            <div class="input-group" id="signup-admin-code-wrap" style="display:none;">
+                <label class="input-label">Admin Secret Code</label>
+                <i class="fas fa-key input-icon"></i>
+                <input class="input-field" type="password" id="signup-admin-code" placeholder="Enter admin code">
+            </div>
+
+            <button class="btn-primary" onclick="signupUser()">
+                <span class="shimmer"></span>
+                <i class="fas fa-user-plus"></i> Create Account
+            </button>
+
+            <button class="btn-secondary" onclick="closeSignupModal()" style="margin-top:0.9rem;">
+                Cancel
+            </button>
+        </div>
+    </div>
+
+    <!-- FORGOT PASSWORD MODAL -->
+    <div id="forgot-password-modal" onclick="closeForgotPasswordModal()" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.55); z-index:9999; align-items:center; justify-content:center; padding:1rem;">
+        <div class="glass-card signup-card" onclick="event.stopPropagation()">
+            <h2 class="card-title" style="font-size:1.7rem;">Forgot Password</h2>
+            <p class="card-subtitle">Verify OTP and set a new password</p>
+
+            <div class="input-group">
+                <label class="input-label">College Email</label>
+                <i class="fas fa-envelope input-icon"></i>
+                <input class="input-field" type="email" id="fp-email" placeholder="Enter your college email">
+            </div>
+
+            <div style="display:flex; gap:10px; margin-top:10px;">
+                <input class="form-input" id="fp-otp" placeholder="Enter OTP">
+                <button class="btn-secondary" type="button" onclick="sendForgotPasswordOTP()">Send OTP</button>
+            </div>
+
+            <button class="btn-primary" style="margin-top:10px;" type="button" onclick="verifyForgotPasswordOTP()">
+                Verify OTP
+            </button>
+
+            <div id="fp-password-box" style="display:none; margin-top:1rem;">
+                <div class="input-group">
+                    <label class="input-label">New Password</label>
+                    <i class="fas fa-lock input-icon"></i>
+                    <input class="input-field" type="password" id="fp-new-password" placeholder="Enter new password">
+                </div>
+
+                <div class="input-group">
+                    <label class="input-label">Confirm Password</label>
+                    <i class="fas fa-lock input-icon"></i>
+                    <input class="input-field" type="password" id="fp-confirm-password" placeholder="Confirm new password">
+                </div>
+
+                <button class="btn-primary" type="button" onclick="updateForgotPassword()">
+                    Update Password
+                </button>
+            </div>
+
+            <button class="btn-secondary" onclick="closeForgotPasswordModal()" style="margin-top:0.9rem;">
+                Cancel
+            </button>
+        </div>
+    </div>
+
+    <!-- ROLE SCREEN -->
+    <section id="role-screen">
+        <div class="auth-wrapper">
+            <div class="auth-logo">Smart Alumni Tracking System</div>
+            <div class="glass-card">
+                <h1 class="card-title">Choose Access Role</h1>
+                <p class="card-subtitle">Select how you want to continue</p>
+
+                <button class="btn-primary" onclick="selectRole('admin')" style="margin-bottom:1rem;">
+                    <span class="shimmer"></span>
+                    <i class="fas fa-user-shield"></i> Continue as Admin
+                </button>
+
+                <button class="btn-primary" onclick="selectRole('alumni')">
+                    <span class="shimmer"></span>
+                    <i class="fas fa-user-graduate"></i> Continue as Alumni
+                </button>
+            </div>
+        </div>
+    </section>
+
+    <!-- AUTH SCREEN -->
+    <section id="auth-screen">
+        <div class="auth-wrapper">
+            <div class="auth-logo">Global Alumni Network</div>
+            <div class="glass-card">
+                <h1 class="card-title">SEluminii</h1>
+                <p class="card-subtitle">Sign in to access your network</p>
+
+                <div class="role-pill-wrap">
+                    <span class="role-pill-label">Selected role</span>
+                    <span class="role-pill" id="selected-role-badge">Alumni</span>
+                </div>
+
+                <div id="normal-login">
+                    <div class="input-group">
+                        <label class="input-label">Email</label>
+                        <i class="fas fa-envelope input-icon"></i>
+                        <input class="input-field" type="email" id="login-email" placeholder="Enter your email" autocomplete="off">
+                    </div>
+
+                    <div class="input-group">
+                        <label class="input-label">Password</label>
+                        <i class="fas fa-lock input-icon"></i>
+                        <input class="input-field" type="password" id="login-password" placeholder="Enter password" autocomplete="new-password">
+                        <button class="eye-toggle" type="button" onclick="togglePass()" id="eye-btn">
+                            <i class="fas fa-eye" id="eye-icon"></i>
+                        </button>
+                    </div>
+
+                    <button class="btn-primary" onclick="loginUser()">
+                        <span class="shimmer"></span>
+                        <i class="fas fa-arrow-right"></i> Access Network
+                    </button>
+
+                    <button class="btn-text" type="button" onclick="openForgotPasswordModal()">
+                        Forgot Password?
+                    </button>
+
+                    <div class="divider">or</div>
+
+                    <button class="btn-secondary" onclick="openSignupModal()">
+                        <i class="fas fa-user-plus"></i> Create New Account
+                    </button>
+
+                    <button class="btn-text" onclick="goBackToRole()">
+                        <i class="fas fa-arrow-left"></i> Change Role
+                    </button>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- MAIN LAYOUT -->
+    <section id="main-layout">
+        <nav class="sidebar">
+            <div class="sidebar-logo">SE<span>luminii</span></div>
+
+            <div id="user-chip-wrap"></div>
+
+            <div class="nav-section-label">Main</div>
+            <div class="nav-item active" onclick="nav('dashboard', this)">
+                <i class="fas fa-chart-pie"></i> Insights
+            </div>
+            <div class="nav-item" onclick="nav('directory', this)">
+                <i class="fas fa-users"></i> Directory
+            </div>
+
+            <div class="nav-section-label">Manage</div>
+            <div class="nav-item" onclick="nav('profile', this)">
+                <i class="fas fa-id-card"></i> My Profile
+            </div>
+            <div class="nav-item" onclick="nav('events', this)">
+                <i class="fas fa-calendar-alt"></i> Events
+            </div>
+            <div class="nav-item" onclick="nav('resources', this)">
+                <i class="fas fa-book-open"></i> Resources
+            </div>
+
+            <div id="admin-nav-slot"></div>
+
+            <div style="margin-top:auto; padding-top:1rem;">
+                <button class="btn-logout" onclick="logoutUser()">
+                    <i class="fas fa-sign-out-alt"></i> Sign Out
+                </button>
+            </div>
+        </nav>
+
+        <main class="content">
+            <!-- Dashboard -->
+            <section id="dashboard" class="section active">
+                <div class="page-header">
+                    <h1 id="greet">Welcome Back!</h1>
+                    <p>Here’s what’s happening in your alumni network.</p>
+                </div>
+
+                <div class="stats-grid">
+                    <div class="stat-box">
+                        <div class="stat-num" id="stat-total">0</div>
+                        <div class="stat-label">Active Alumni</div>
+                        <div class="stat-trend"><i class="fas fa-arrow-up"></i> Live database count</div>
+                        <i class="fas fa-users stat-icon"></i>
+                    </div>
+
+                    <div class="stat-box">
+                        <div class="stat-num" id="stat-cos">0</div>
+                        <div class="stat-label">Companies</div>
+                        <div class="stat-trend"><i class="fas fa-building"></i> Unique workplaces</div>
+                        <i class="fas fa-building stat-icon"></i>
+                    </div>
+
+                    <div class="stat-box">
+                        <div class="stat-num" id="stat-roles">0</div>
+                        <div class="stat-label">Job Roles</div>
+                        <div class="stat-trend"><i class="fas fa-briefcase"></i> Career diversity</div>
+                        <i class="fas fa-briefcase stat-icon"></i>
+                    </div>
+                </div>
+
+                <div class="dashboard-body">
+                    <div class="dash-card">
+                        <h3><i class="fas fa-bolt" style="color:var(--primary-light); margin-right:0.5rem;"></i>Latest Activity</h3>
+                        <div id="activity-feed"></div>
+                    </div>
+
+                    <div class="dash-card" style="background: linear-gradient(135deg, rgba(99,102,241,0.08), rgba(13,20,36,0.8));">
+                        <h3>Network Strength</h3>
+                        <p style="font-size:0.8rem; color:var(--text-dim); margin-bottom:0.5rem;">Profile completeness</p>
+                        <div class="strength-bar-wrap">
+                            <div class="strength-bar" id="strength-bar"></div>
+                        </div>
+                        <p id="network-strength-text" style="font-size:0.8rem; color:var(--text-dim); margin-top:0.5rem;"></p>
+                        <p style="font-size:0.78rem; color:var(--text-dim); margin-top:0.75rem;">
+                            More updated alumni profiles make the admin filter system stronger.
+                        </p>
+                        <div style="margin-top: 2rem;">
+                            <p style="font-size:0.75rem; color:var(--text-dim); margin-bottom:0.75rem; text-transform:uppercase; letter-spacing:0.1em; font-weight:600;">Top Locations</p>
+                            <div id="top-locs"></div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Directory -->
+            <section id="directory" class="section">
+                <div class="directory-header">
+                    <div class="page-header" style="margin-bottom:0;">
+                        <h1>Peer Directory</h1>
+                        <p id="dir-count"></p>
+                    </div>
+                    <div class="filter-bar">
+                        <input class="form-input" id="search" placeholder="Search anything..." onkeyup="renderDirectory()">
+                        <input class="form-input" id="filter-dept" placeholder="Department" onkeyup="renderDirectory()">
+                        <input class="form-input" id="filter-batch" placeholder="Batch" onkeyup="renderDirectory()">
+                        <input class="form-input" id="filter-role" placeholder="Job Role" onkeyup="renderDirectory()">
+                    </div>
+                </div>
+                <div class="card-grid" id="alumni-container"></div>
+            </section>
+
+            <!-- Profile -->
+            <section id="profile" class="section">
+                <div class="page-header">
+                    <h1>Complete Your Profile</h1>
+                    <p>Please add your professional details so the alumni network stays useful and updated.</p>
+                </div>
+
+                <div class="profile-grid">
+                    <div class="glass-card profile-card">
+                        <!-- ALUMNI PROFILE FORM -->
+                        <div id="alumni-profile-form">
+                            <h3 class="form-title"><i class="fas fa-user-pen"></i> Personal & Career Details</h3>
+
+                            <div class="field-grid">
+                                <div>
+                                    <label class="form-label">Full Name</label>
+                                    <input class="form-input" type="text" id="p-name" placeholder="Full Name">
+                                </div>
+                                <div>
+                                    <label class="form-label">College Email</label>
+                                    <input class="form-input" type="email" id="p-college-email" placeholder="College Email" disabled>
+                                </div>
+                                <div>
+                                    <label class="form-label">Personal Email</label>
+                                    <input class="form-input" type="email" id="p-personal-email" placeholder="Personal Email">
+                                </div>
+                                <div>
+                                    <label class="form-label">Department</label>
+                                    <input class="form-input" type="text" id="p-department" placeholder="Department">
+                                </div>
+                                <div>
+                                    <label class="form-label">Batch</label>
+                                    <input class="form-input" type="text" id="p-batch" placeholder="Batch (e.g. 2024)">
+                                </div>
+                            </div>
+
+                            <label class="form-label">Job Role</label>
+                            <select class="form-input" id="job-role-select" onchange="toggleCustomRole()">
+                                <option value="">Select Job Role</option>
+                                <option value="Software Engineer">Software Engineer</option>
+                                <option value="Data Scientist">Data Scientist</option>
+                                <option value="Product Manager">Product Manager</option>
+                                <option value="Backend Engineer">Backend Engineer</option>
+                                <option value="Frontend Developer">Frontend Developer</option>
+                                <option value="DevOps Engineer">DevOps Engineer</option>
+                                <option value="Machine Learning Engineer">Machine Learning Engineer</option>
+                                <option value="Cybersecurity Analyst">Cybersecurity Analyst</option>
+                                <option value="Student">Student</option>
+                                <option value="Unemployed">Unemployed</option>
+                                <option value="Other">Other</option>
+                            </select>
+
+                            <input class="form-input" type="text" id="custom-role" placeholder="Enter custom role" style="display:none;">
+
+                            <div class="field-grid">
+                                <div>
+                                    <label class="form-label">Company</label>
+                                    <input class="form-input" type="text" id="p-company" placeholder="Company">
+                                </div>
+                                <div>
+                                    <label class="form-label">Location</label>
+                                    <input class="form-input" type="text" id="p-location" placeholder="Location">
+                                </div>
+                            </div>
+
+                            <label class="form-label">LinkedIn Profile URL</label>
+                            <input class="form-input" type="url" id="p-linkedin" placeholder="https://www.linkedin.com/in/...">
+
+                            <button class="btn btn-p profile-save-btn" onclick="updateProfile()">
+                                <i class="fas fa-save"></i> Save Profile
+                            </button>
+                        </div>
+
+                        <!-- ADMIN PROFILE FORM -->
+                        <div id="admin-profile-form" style="display:none;">
+                            <h3 class="form-title"><i class="fas fa-user-shield"></i> Admin Details</h3>
+
+                            <div class="field-grid">
+                                <div>
+                                    <label class="form-label">Full Name</label>
+                                    <input class="form-input" type="text" id="admin-name" placeholder="Full Name">
+                                </div>
+                                <div>
+                                    <label class="form-label">Official Email</label>
+                                    <input class="form-input" type="email" id="admin-official-email" placeholder="Official Email">
+                                </div>
+                                <div>
+                                    <label class="form-label">Phone Number</label>
+                                    <input class="form-input" type="text" id="admin-phone" placeholder="Phone Number">
+                                </div>
+                                <div>
+                                    <label class="form-label">Designation</label>
+                                    <input class="form-input" type="text" id="admin-designation" placeholder="Designation">
+                                </div>
+                            </div>
+
+                            <label class="form-label">LinkedIn URL</label>
+                            <input class="form-input" type="url" id="admin-linkedin" placeholder="https://www.linkedin.com/in/...">
+
+                            <button class="btn btn-p profile-save-btn" onclick="updateAdminProfile()">
+                                <i class="fas fa-save"></i> Save Admin Profile
+                            </button>
+                        </div>
+
+                    </div>
+
+                    <div class="dash-card profile-side-card">
+                        <h3>Profile Status</h3>
+                        <div class="profile-status-box">
+                            <div id="missing-fields" style="margin-top:10px; font-size:0.8rem;"></div>
+                            <div class="status-row">
+                                <span>Status</span>
+                                <strong id="profile-status-text">Incomplete</strong>
+                            </div>
+                            <div class="status-row">
+                                <span>Last Updated</span>
+                                <strong id="last-updated-text">Not yet</strong>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Events -->
+            <section id="events" class="section">
+                <h1>Upcoming Engagements</h1><br>
+
+                <!-- ADMIN FORM -->
+                <div id="event-admin-tools" class="glass-card" style="margin-bottom:20px;">
+                    <h3>Add Event</h3>
+                    <input id="event-title" class="form-input" placeholder="Event Title">
+                    <input id="event-date" class="form-input" placeholder="Event Date (e.g. 20 April 2026)">
+                    <textarea id="event-desc" class="form-input" placeholder="Event Description"></textarea>
+                    <button class="btn btn-p" onclick="publishEvent()">
+                        Publish Event
+                    </button>
+                </div>
+
+                <!-- EVENTS LIST -->
+                <div class="alumni-grid" id="event-container"></div>
+
+            </section>
+
+            <!-- Resources -->
+            <section id="resources" class="section">
+                <div class="page-header">
+                    <h1>Growth Resources</h1>
+                    <p>Tools and templates to accelerate your career.</p>
+                </div>
+
+                <div id="resource-admin-tools" class="glass-card" style="display:none; max-width:none; margin-bottom:1.25rem; padding:2rem;">
+                    <h3 class="form-title"><i class="fas fa-file-circle-plus"></i> Add Resource</h3>
+                    <input class="form-input" type="text" id="res-title" placeholder="Resource Title">
+                    <input class="form-input" type="url" id="res-link" placeholder="Resource Link">
+                    <textarea class="form-input" id="res-desc" placeholder="Resource Description"></textarea>
+                    <button class="btn btn-p" style="width:100%;" onclick="addResource()">
+                        <i class="fas fa-plus"></i> Publish Resource
+                    </button>
+                </div>
+
+                <div class="card-grid" id="resources-container"></div>
+            </section>
+
+            <!-- Admin email -->
+            <section id="admin-email" class="section"></section>
+        </main>
+    </section>
+
+    <script src="js/app.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/emailjs-com@3/dist/email.min.js"></script>
+    <script>
+    (function(){
+    emailjs.init("wNc1C42EKdLEI1hhx");
+    })();
+    </script>
+</body>
+</html>

@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Reset Password</title>
+</head>
+<body style="background:#0d1424; color:white; font-family:sans-serif; text-align:center; padding-top:100px;">
+
+    <h2>Reset Password</h2>
+
+    <input type="password" id="new-password" placeholder="Enter new password" style="padding:10px;">
+    <br><br>
+
+    <button onclick="updatePassword()" style="padding:10px 20px;">Update Password</button>
+
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+    <script>
+        const SUPABASE_URL = "YOUR_URL";
+        const SUPABASE_KEY = "YOUR_KEY";
+        const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+        const params = new URLSearchParams(window.location.search);
+        const token = params.get("token");
+
+        async function updatePassword() {
+            const newPassword = document.getElementById("new-password").value;
+
+            if (!newPassword) {
+                alert("Enter password");
+                return;
+            }
+
+            // Find user by token
+            const { data: user } = await supabaseClient
+                .from("users")
+                .select("*")
+                .eq("reset_token", token)
+                .single();
+
+            if (!user) {
+                alert("Invalid or expired link");
+                return;
+            }
+
+            // 🔥 Update SUPABASE AUTH PASSWORD
+            await supabaseClient.auth.updateUser({
+                password: newPassword
+            });
+
+            // Remove token
+            await supabaseClient
+                .from("users")
+                .update({ reset_token: null })
+                .eq("id", user.id);
+
+            alert("Password updated! Now login.");
+            window.location.href = "index.html";
+        }
+    </script>
+
+</body>
+</html>
